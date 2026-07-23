@@ -1,0 +1,46 @@
+# liZio
+
+*Ton visage t'appartient.*
+
+Application mobile de protection et de reprise de contrôle sur son image en ligne : détection des usages non consentis de son visage (reverse image search multi-moteurs), qualification automatique de la gravité, dossier de preuve horodaté, protocole d'urgence guidé et moteur de retrait.
+
+Marché initial : Cameroun, puis Côte d'Ivoire, Sénégal, Gabon, RDC.
+
+## Les trois lois
+
+Le produit repose sur trois règles non négociables, testées automatiquement en CI :
+
+1. **On ne cherche que son propre visage** — toute recherche exige une capture live validée contre le gabarit enrôlé du titulaire du compte.
+2. **On n'indexe jamais de visages tiers** — aucune base de gabarits faciaux maison, uniquement des index publics tiers.
+3. **La biométrie ne quitte pas l'appareil en clair** — l'embedding est calculé et chiffré sur le téléphone ; le serveur ne voit jamais d'image.
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| [docs/](docs/) | Cahier des charges (document de référence) |
+| [backend/](backend/) | API FastAPI — orchestrateur de recherche, qualification, dossiers de preuve |
+| [mobile/](mobile/) | Application Flutter (Android puis iOS) |
+
+## Démarrage rapide
+
+**Backend** — Python ≥ 3.12 :
+
+```sh
+cd backend
+pip install -e .[dev]
+uvicorn app.main:app --reload
+pytest
+```
+
+**Mobile** — Flutter ≥ 3.38 :
+
+```sh
+cd mobile
+flutter pub get
+flutter run
+```
+
+## Statut
+
+Projet en phase d'initialisation. Le Lot 0 (validation de faisabilité du taux de rappel des moteurs) est le prérequis bloquant avant le développement du MVP — voir la feuille de route au §14 du [cahier des charges](docs/cahier-des-charges.md).

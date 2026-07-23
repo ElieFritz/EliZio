@@ -18,7 +18,8 @@ Le produit repose sur trois règles non négociables, testées automatiquement e
 
 | Dossier | Contenu |
 |---|---|
-| [docs/](docs/) | Cahier des charges (document de référence) |
+| [docs/](docs/) | Cahier des charges (document de référence) et documents du Lot 0 |
+| [lot0/](lot0/) | Harnais de validation de faisabilité : mesure du taux de rappel des moteurs |
 | [backend/](backend/) | API FastAPI — orchestrateur de recherche, qualification, dossiers de preuve |
 | [mobile/](mobile/) | Application Flutter (Android puis iOS) |
 
@@ -43,4 +44,4 @@ flutter run
 
 ## Statut
 
-Projet en phase d'initialisation. Le Lot 0 (validation de faisabilité du taux de rappel des moteurs) est le prérequis bloquant avant le développement du MVP — voir la feuille de route au §14 du [cahier des charges](docs/cahier-des-charges.md).
+**Lot 0 en cours** — le harnais de mesure est prêt ([lot0/](lot0/)), le protocole d'étude, le guide d'entretiens et le modèle de consentement sont rédigés ([docs/lot0/](docs/lot0/)). Restent à faire : validation juridique du consentement, souscription des API moteurs, recrutement des 30 volontaires. Le Lot 0 est bloquant avant le MVP — voir la feuille de route au §14 du [cahier des charges](docs/cahier-des-charges.md).

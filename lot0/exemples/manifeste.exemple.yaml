@@ -1,0 +1,31 @@
+# Manifeste d'étude Lot 0 — exemple.
+# Copier ce fichier hors du dépôt pour l'étude réelle : il contiendra des
+# données personnelles (URLs des volontaires) qui ne doivent pas être commitées.
+
+etude: "Lot 0 — mesure du taux de rappel (exemple)"
+
+# Verdict : rappel union moyen >= seuil_go -> go ; >= seuil_pivot -> pivot
+# (veille par nom + retrait, visage en best-effort) ; sinon no-go.
+seuil_go: 0.40
+seuil_pivot: 0.20
+
+moteurs:
+  # Moteur simulé : pour les répétitions à blanc et les tests, sans quota API.
+  simule:
+    resultats:
+      v01:
+        - https://reseau-social.example/profil/v01
+  # tineye: {}   # requiert TINEYE_API_KEY
+  # bing: {}     # requiert BING_API_KEY
+  # lens: {}     # requiert SERPAPI_API_KEY + probe_url par volontaire
+
+volontaires:
+  - id: v01
+    consentement: true            # refusé au chargement si absent ou false
+    consentement_date: 2026-07-24
+    phototype_monk: 7             # échelle Monk 1-10, pour la mesure d'équité
+    probe: probes/v01.jpg         # photo requête locale, jamais publiée
+    # probe_url: https://stockage-prive.example/probes/v01.jpg?signature=...
+    verite_terrain:               # URLs publiques connues du volontaire
+      - https://reseau-social.example/profil/v01
+      - blog.example              # sans chemin : couvre tout le domaine

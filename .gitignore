@@ -29,3 +29,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Lot 0 — données d'étude (volontaires) : jamais dans le dépôt
+lot0/rapports/
+probes/
+

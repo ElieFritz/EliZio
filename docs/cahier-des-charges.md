@@ -18,7 +18,7 @@ Application mobile de protection et de reprise de contrôle sur son image en lig
 | **Cible secondaire** | Dirigeants, personnalités publiques, professions exposées |
 | **Modèle** | Freemium + abonnement + acte unique |
 
-**Pourquoi « liZio »** : dérivé de « vision et lecture», deux syllabes, quatre lettres, prononçable identiquement en français, anglais et langues locales. Pas de connotation policière ni médicale. Fonctionne comme verbe dans l'usage courant (« j'ai vizo mes photos »), ce qui est un signal de marque fort. Vérifier la disponibilité INPI/OAPI et les domaines `.cm`, `.app`, `.africa` avant tout investissement graphique.
+**Pourquoi « liZio »** : dérivé de « vision et lecture», deux syllabes, quatre lettres, prononçable identiquement en français, anglais et langues locales. Pas de connotation policière ni médicale. Fonctionne comme verbe dans l'usage courant (« j'ai lizio mes photos »), ce qui est un signal de marque fort. Vérifier la disponibilité INPI/OAPI et les domaines `.cm`, `.app`, `.africa` avant tout investissement graphique.
 
 ---
 
@@ -30,7 +30,7 @@ Ces trois règles priment sur toute considération produit, business ou marketin
 Aucun chemin technique ne permet de lancer une recherche à partir d'une image qui n'a pas été capturée en direct et validée contre le gabarit enrôlé du titulaire du compte. Pas d'import galerie, pas d'upload, pas d'URL, pas d'API publique, pas de mode « professionnel ». Le jour où cette règle tombe, le produit devient un outil de traque.
 
 ### Loi 2 — On n'indexe jamais de visages tiers
-Vizo ne construit, ne stocke et n'entraîne aucune base de gabarits faciaux issue de collecte automatisée. Le produit s'appuie exclusivement sur des index publics tiers et des mécanismes de signalement existants. Un index maison est le point de bascule juridique — c'est ce qui a coûté plus de 110 M€ d'amendes cumulées à Clearview AI.
+liZio ne construit, ne stocke et n'entraîne aucune base de gabarits faciaux issue de collecte automatisée. Le produit s'appuie exclusivement sur des index publics tiers et des mécanismes de signalement existants. Un index maison est le point de bascule juridique — c'est ce qui a coûté plus de 110 M€ d'amendes cumulées à Clearview AI.
 
 ### Loi 3 — La biométrie ne quitte pas l'appareil en clair
 Le gabarit facial est calculé sur le téléphone. Le serveur ne reçoit qu'un vecteur chiffré, jamais une image de référence. Une compromission serveur ne doit pas exposer de données biométriques exploitables.
@@ -119,7 +119,7 @@ L'utilisateur vient de découvrir une photo intime diffusée, un faux compte à 
 
 ### 4.1 Onboarding (4 écrans, 60 secondes maximum)
 
-**Écran 1 — Promesse.** Une phrase, une illustration animée. « Des photos de toi circulent peut-être sans que tu le saches. Vizo te dit où, et les fait retirer. » Un seul bouton : *Commencer*.
+**Écran 1 — Promesse.** Une phrase, une illustration animée. « Des photos de toi circulent peut-être sans que tu le saches. liZio te dit où, et les fait retirer. » Un seul bouton : *Commencer*.
 
 **Écran 2 — Le pacte.** L'écran le plus important de l'application. On explique les trois lois en langage direct, sous forme de trois cartes empilées qui se déplient. « Tu ne peux chercher que ton propre visage. » / « Ton visage ne quitte jamais ton téléphone. » / « On ne garde aucune photo. » Case à cocher explicite, horodatée, conservée comme preuve de consentement éclairé.
 

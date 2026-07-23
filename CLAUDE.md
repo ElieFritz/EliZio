@@ -14,11 +14,20 @@ Corollaires : aucune table ne contient d'image ; aucun aperçu n'est mis en cach
 
 ## Structure du dépôt
 
-- `docs/` — cahier des charges et documentation projet.
+- `docs/` — cahier des charges et documentation projet ; `docs/lot0/` : protocole d'étude, guide d'entretiens, modèle de consentement.
+- `lot0/` — harnais de validation de faisabilité (mesure du taux de rappel des moteurs de reverse image search). Refuse tout volontaire sans consentement daté ; les données d'étude (probes, manifestes réels, rapports) vivent hors du dépôt.
 - `backend/` — API FastAPI (Python ≥ 3.12). Code dans `backend/app/`, tests dans `backend/tests/`.
 - `mobile/` — application Flutter (`lizio`), Android d'abord, iOS ensuite.
 
 ## Commandes
+
+Lot 0 (depuis `lot0/`) :
+
+```
+pip install -e .[dev]
+pytest                     # pipeline vérifié avec le moteur simulé
+python -m lot0 exemples/manifeste.exemple.yaml   # répétition à blanc
+```
 
 Backend (depuis `backend/`) :
 
@@ -47,6 +56,6 @@ flutter run
 
 ## Points de vigilance
 
-- Le nom produit est **liZio** (le dépôt s'appelle EliZio, le package Flutter `lizio`) ; le cahier des charges contient encore des occurrences de l'ancien nom « Vizo ».
+- Le nom produit est **liZio**, partout (le dépôt s'appelle EliZio, le package Flutter `lizio`). L'ancien nom « Vizo » ne doit réapparaître nulle part.
 - Le Lot 0 (validation du taux de rappel des moteurs de reverse image search) est bloquant avant tout développement applicatif majeur (§14).
 - Les aspects juridiques (loi camerounaise n° 2024/017, APDP, biométrie) exigent une validation par un juriste avant lancement (§12).

@@ -24,6 +24,24 @@ jobs:
       - name: Tests (dont suite d'intégrité des trois lois)
         run: pytest -v
 
+  lot0:
+    name: Lot 0 — harnais de mesure du rappel
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lot0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installation
+        run: pip install -e .[dev]
+      - name: Lint
+        run: ruff check lot0 tests
+      - name: Tests
+        run: pytest -v
+
   mobile:
     name: Mobile — analyse et tests Flutter
     runs-on: ubuntu-latest

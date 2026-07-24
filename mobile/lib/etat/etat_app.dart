@@ -27,6 +27,15 @@ class Correspondance {
         justification: (json['justification'] as String?) ?? '',
         statut: (json['statut'] as String?) ?? 'nouveau',
       );
+
+  Correspondance copierAvecStatut(String nouveauStatut) => Correspondance(
+        id: id,
+        urlSource: urlSource,
+        domaine: domaine,
+        gravite: gravite,
+        justification: justification,
+        statut: nouveauStatut,
+      );
 }
 
 /// État global : mode (veille/urgence), score, correspondances.
@@ -62,6 +71,28 @@ class EtatApp extends ChangeNotifier {
     score = valeur;
     statutScore = statut;
     actions = nouvellesActions;
+    notifyListeners();
+  }
+
+  /// Statuts §7.4 : ils reflètent le score, pas l'ancienneté ni la dépense.
+  static String statutPour(int valeur) => switch (valeur) {
+        < 40 => 'Exposé',
+        < 70 => 'Couvert',
+        < 85 => 'Protégé',
+        _ => 'Blindé',
+      };
+
+  void mettreAJourScoreValeur(int valeur) {
+    score = valeur;
+    statutScore = statutPour(valeur);
+    notifyListeners();
+  }
+
+  void majStatutCorrespondance(String id, String statut) {
+    correspondances = [
+      for (final c in correspondances)
+        if (c.id == id) c.copierAvecStatut(statut) else c,
+    ];
     notifyListeners();
   }
 

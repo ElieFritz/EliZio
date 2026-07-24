@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'api/service_lizio.dart';
 import 'ecrans/onboarding/onboarding.dart';
 import 'etat/etat_app.dart';
 import 'theme/themes.dart';
@@ -17,8 +18,12 @@ class ApplicationLizio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => EtatApp(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => EtatApp()),
+        // modeDemo : données simulées tant que le backend n'est pas configuré.
+        Provider(create: (_) => ServiceLizio(modeDemo: true)),
+      ],
       child: Consumer<EtatApp>(
         builder: (context, etat, _) => MaterialApp(
           title: 'liZio',

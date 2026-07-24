@@ -5,6 +5,9 @@ import '../etat/etat_app.dart';
 import '../theme/couleurs.dart';
 import '../widgets/anneau_score.dart';
 import '../widgets/carte_resultat.dart';
+import 'abonnements/abonnements.dart';
+import 'quetes/quetes.dart';
+import 'scan/scan_en_cours.dart';
 import 'urgence/protocole_urgence.dart';
 
 /// Accueil Mode Veille : score au centre, quêtes, résultats récents, et le
@@ -25,6 +28,36 @@ class EcranAccueil extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           AnneauScore(valeur: etat.score, statut: etat.statutScore),
+          const SizedBox(height: 16),
+          FilledButton.tonal(
+            key: const Key('scanner-maintenant'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const EcranScanEnCours())),
+            child: const Text('Scanner maintenant'),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('vers-quetes'),
+                  onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const EcranQuetes())),
+                  child: const Text('Quêtes'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('vers-plans'),
+                  onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const EcranAbonnements())),
+                  child: const Text('Plans'),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
           if (etat.actions.isNotEmpty) ...[
             Text('Pour progresser', style: Theme.of(context).textTheme.titleMedium),

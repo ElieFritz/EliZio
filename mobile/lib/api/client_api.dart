@@ -80,9 +80,36 @@ class ClientApi {
   Future<List<dynamic>> obtenirQuetes() async =>
       (await _getBrut('/quetes')) as List<dynamic>;
 
+  Future<Map<String, dynamic>> completerQuete(String code) =>
+      _postVide('/quetes/$code/completer');
+
   Future<Map<String, dynamic>> activerUrgence() => _postVide('/urgence/activer');
 
   Future<Map<String, dynamic>> terminerUrgence() => _postVide('/urgence/terminer');
+
+  Future<Map<String, dynamic>> signaler(String correspondanceId, String plateforme) =>
+      _post('/correspondances/$correspondanceId/retraits', {'plateforme': plateforme});
+
+  Future<Map<String, dynamic>> changerStatutCorrespondance(
+      String correspondanceId, String statut) async {
+    final reponse = await _http.patch(
+      Uri.parse('$baseUrl/correspondances/$correspondanceId'),
+      headers: _entetes,
+      body: jsonEncode({'statut': statut}),
+    );
+    _verifier(reponse);
+    return jsonDecode(utf8.decode(reponse.bodyBytes)) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> genererDossier(List<String> correspondanceIds) =>
+      _post('/dossiers-preuve', {'correspondance_ids': correspondanceIds});
+
+  Future<Map<String, dynamic>> deposerEmpreinteNcii(String empreinte) =>
+      _post('/ncii/empreintes',
+          {'empreinte': empreinte, 'algo': 'pdq', 'consentement': true});
+
+  Future<Map<String, dynamic>> souscrire(String plan, String moyen) =>
+      _post('/abonnements', {'plan': plan, 'moyen_paiement': moyen});
 
   // ── Aides internes ─────────────────────────────────────────────────────────
 

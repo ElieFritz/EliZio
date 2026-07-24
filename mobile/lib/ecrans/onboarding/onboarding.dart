@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/couleurs.dart';
-import '../accueil.dart';
+import '../compte/connexion.dart';
+import '../scan/scan_en_cours.dart';
 
 /// Onboarding en 4 écrans, 60 secondes maximum (§4.1) :
 /// Promesse -> Le pacte (les trois lois) -> Enrôlement -> Premier scan offert.
@@ -106,7 +107,7 @@ class _EcranPacteEtat extends State<EcranPacte> {
               // Le consentement est horodaté côté serveur à la création du compte.
               onPressed: _consentement
                   ? () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const EcranEnrolement()))
+                      MaterialPageRoute(builder: (_) => const EcranTelephone()))
                   : null,
               child: const Text('Continuer'),
             ),
@@ -156,8 +157,10 @@ class EcranEnrolement extends StatelessWidget {
               const SizedBox(height: 32),
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                // Premier scan offert, lancé immédiatement : ne jamais demander
+                // de payer avant d'avoir montré une valeur (§4.1).
                 onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (_) => const EcranAccueil())),
+                    MaterialPageRoute(builder: (_) => const EcranScanEnCours())),
                 child: const Text('Lancer mon premier scan'),
               ),
             ],

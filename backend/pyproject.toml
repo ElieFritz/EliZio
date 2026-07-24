@@ -8,6 +8,10 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0",
+    "pyjwt>=2.9",
+    "httpx>=0.27",
+    "python-multipart>=0.0.12",
 ]
 
 [project.optional-dependencies]
@@ -16,6 +20,8 @@ dev = [
     "httpx>=0.27",
     "ruff>=0.8",
 ]
+llm = ["anthropic>=0.116"]
+pdf = ["weasyprint>=62"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -30,3 +36,7 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+
+[tool.ruff.lint]
+# B008 : `Depends(...)` en valeur par défaut est l'idiome standard de FastAPI.
+ignore = ["B008"]

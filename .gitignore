@@ -34,3 +34,7 @@ Thumbs.db
 lot0/rapports/
 probes/
 
+# Backend — base locale et dossiers de preuve générés
+lizio.db
+stockage/
+

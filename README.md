@@ -44,4 +44,6 @@ flutter run
 
 ## Statut
 
-**Lot 0 en cours** — le harnais de mesure est prêt ([lot0/](lot0/)), le protocole d'étude, le guide d'entretiens et le modèle de consentement sont rédigés ([docs/lot0/](docs/lot0/)). Restent à faire : validation juridique du consentement, souscription des API moteurs, recrutement des 30 volontaires. Le Lot 0 est bloquant avant le MVP — voir la feuille de route au §14 du [cahier des charges](docs/cahier-des-charges.md).
+- **Lot 0** — harnais de mesure prêt ([lot0/](lot0/)), documents d'étude rédigés ([docs/lot0/](docs/lot0/)). L'étude terrain (30 volontaires, juriste, clés API) reste **bloquante** avant tout lancement.
+- **Lots 1 & 2 (backend)** — implémentés et testés : compte OTP, enrôlement/titularité (jeton 5 min à usage unique), scan multi-moteurs avec qualification automatique, Mode Urgence (quotas levés), dossiers de preuve SHA-256, score de vulnérabilité, paiement mobile money (simulé), veille continue, alertes, moteur de retrait (relances J+7/J+21), hash NCII, quêtes, parrainage et plan Famille.
+- **Lot 1 (mobile)** — thème chambre noire, bascule Veille/Urgence, onboarding (promesse, pacte, enrôlement), accueil avec score et bouton urgence permanent, protocole d'urgence en 5 étapes, client API. Restent le flux caméra/liveness (ML Kit + TFLite), les animations Rive et le paiement in-app.

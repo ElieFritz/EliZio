@@ -10,14 +10,20 @@ Toute contribution doit respecter ces trois règles. Elles priment sur toute aut
 2. **On n'indexe jamais de visages tiers.** Aucune base de gabarits faciaux issue de collecte automatisée. Uniquement des index publics tiers et des mécanismes de signalement existants.
 3. **La biométrie ne quitte pas l'appareil en clair.** L'embedding facial est calculé sur le téléphone et chiffré (clé Keystore/Secure Enclave) avant tout envoi. Le serveur ne voit jamais d'image de référence ni de vecteur en clair.
 
-Corollaires : aucune table ne contient d'image ; aucun aperçu n'est mis en cache côté serveur ; l'API refuse toute recherche sans jeton de titularité valide (signé, 5 min, usage unique) — pas de mode dégradé, pas de mode admin.
+Corollaires : aucune table ne contient d'image (seule colonne binaire autorisée : `gabarits_biometriques.vecteur_chiffre`) ; aucun aperçu n'est mis en cache côté serveur ; l'API refuse toute recherche sans jeton de titularité valide (signé, 5 min, usage unique) — pas de mode dégradé, pas de mode admin.
+
+Traduction technique de la Loi 1 : `POST /scans` est la **seule** route de toute l'API qui accepte une image (la capture du flux liveness), et uniquement avec le jeton de titularité ; l'image est tenue en mémoire le temps de la requête, jamais persistée. La veille programmée ne relance donc jamais de recherche par visage — elle re-vérifie les correspondances connues et cherche par nom/pseudonyme.
 
 ## Structure du dépôt
 
 - `docs/` — cahier des charges et documentation projet ; `docs/lot0/` : protocole d'étude, guide d'entretiens, modèle de consentement.
 - `lot0/` — harnais de validation de faisabilité (mesure du taux de rappel des moteurs de reverse image search). Refuse tout volontaire sans consentement daté ; les données d'étude (probes, manifestes réels, rapports) vivent hors du dépôt.
-- `backend/` — API FastAPI (Python ≥ 3.12). Code dans `backend/app/`, tests dans `backend/tests/`.
-- `mobile/` — application Flutter (`lizio`), Android d'abord, iOS ensuite.
+- `backend/` — API FastAPI (Python ≥ 3.12). `app/routeurs/` (endpoints), `app/services/` (métier : orchestrateur, qualification, plans/quotas, score, urgence, retrait, veille, paiement, quêtes, parrainage), `app/moteurs.py` (adaptateurs reverse image search), `app/modeles.py` (SQLAlchemy, §11), `app/securite.py` (JWT + jeton de titularité). Tests dans `backend/tests/`.
+- `mobile/` — application Flutter (`lizio`), Android d'abord, iOS ensuite. `lib/theme/` (palette chambre noire, thèmes veille/urgence), `lib/etat/` (mode + état), `lib/ecrans/`, `lib/api/client_api.dart`.
+
+## Fournisseurs externes (interfaces + simulés en dev)
+
+SMS, push, paiement (CinetPay), qualification (heuristique par défaut, `LIZIO_FOURNISSEUR_QUALIFICATION=anthropic` pour l'agent LLM — modèle `claude-opus-4-8`, sorties structurées via `messages.parse`), moteurs de recherche (`LIZIO_MOTEURS_RECHERCHE=tineye,bing`). Le Mode Urgence lève TOUS les quotas (`services/plans.py`) : ne jamais introduire d'écran de paiement atteignable depuis ce parcours.
 
 ## Commandes
 

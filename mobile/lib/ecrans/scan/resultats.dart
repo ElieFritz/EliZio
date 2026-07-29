@@ -1,67 +1,65 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/service_lizio.dart';
 import '../../etat/etat_app.dart';
 import '../../theme/couleurs.dart';
+import '../../theme/themes.dart';
 import '../../widgets/carte_resultat.dart';
+import '../../widgets/revelation.dart';
 import '../accueil.dart';
 
-/// La révélation (§4.2) : les cartes se développent comme un tirage
-/// photographique — d'un état sombre et granuleux vers la netteté.
-/// Décalage de 80 ms entre les cartes, 900 ms au total, easeOutCubic.
-/// C'est le seul endroit de l'application avec ce niveau d'animation.
+/// Résultats — la planche-contact (UI/UX §14.4) : les cartes Tirage arrivent
+/// en Révélation échelonnée, comme des tirages qui sèchent sur un fil.
+/// En haut, un résumé sobre. Aucune dramatisation.
 class EcranResultats extends StatelessWidget {
   const EcranResultats({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Source de vérité : l'état — les actions (signaler, ignorer…) se
-    // reflètent immédiatement sur les cartes.
+    // Source de vérité : l'état — les actions se reflètent immédiatement.
     final correspondances = context.watch<EtatApp>().correspondances;
+    final texte = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Résultats'),
-        backgroundColor: Colors.transparent,
+        title: const Text('Planche-contact'),
         automaticallyImplyLeading: false,
       ),
       body: correspondances.isEmpty
           ? Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    // Un état vide est une bonne nouvelle (§16).
                     const Icon(Icons.check_circle_outline,
-                        size: 64, color: Couleurs.menthe),
+                        size: 64, color: Couleurs.fixateur),
                     const SizedBox(height: 16),
-                    Text('Rien à signaler.',
-                        style: Theme.of(context).textTheme.headlineSmall),
+                    Text('Rien ne circule.', style: texte.headlineSmall),
                     const SizedBox(height: 8),
                     Text(
-                      'Aucune correspondance trouvée sur les sources interrogées.',
+                      'Ton image est sous contrôle. Active la veille pour '
+                      'que ça le reste.',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: texte.bodySmall,
                     ),
                   ],
                 ),
               ),
             )
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               children: [
-                Text(
-                  '${correspondances.length} correspondance(s)',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                Text(_resume(correspondances),
+                    style: texte.titleSmall?.copyWith(color: Couleurs.brume)),
                 const SizedBox(height: 8),
                 for (final (index, correspondance) in correspondances.indexed)
-                  _Revelation(
+                  Revelation(
                     index: index,
                     child: CarteResultat(
                       correspondance: correspondance,
+                      numero: index + 1,
                       surAction: (action) =>
                           _agir(context, correspondance, action),
                     ),
@@ -70,10 +68,9 @@ class EcranResultats extends StatelessWidget {
             ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: FilledButton(
             key: const Key('vers-accueil'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
             onPressed: () => Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(builder: (_) => const EcranAccueil()),
               (_) => false,
@@ -83,6 +80,18 @@ class EcranResultats extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Résumé sobre : « 3 correspondances · 1 à surveiller » (§14.4).
+  String _resume(List<Correspondance> correspondances) {
+    final n = correspondances.length;
+    final aExaminer = correspondances
+        .where((c) =>
+            c.statut == 'nouveau' &&
+            (c.gravite == 'surveiller' || c.gravite == 'preoccupant'))
+        .length;
+    final base = '$n correspondance${n > 1 ? 's' : ''}';
+    return aExaminer > 0 ? '$base · $aExaminer à surveiller' : base;
   }
 
   Future<void> _agir(
@@ -103,7 +112,7 @@ class EcranResultats extends StatelessWidget {
         context: context,
         builder: (contexteDialogue) => AlertDialog(
           title: const Text('Signalement envoyé'),
-          content: Text(texte),
+          content: Text(texte, style: styleMono.copyWith(height: 1.6)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(contexteDialogue).pop(),
@@ -142,9 +151,19 @@ class _ChoixPlateforme extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Container(
+            width: 36,
+            height: 4,
+            margin: const EdgeInsets.only(top: 12),
+            decoration: BoxDecoration(
+              color: Couleurs.brumeBasse,
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text('Signaler à…'),
+            child: Text('Signaler à…',
+                style: TextStyle(color: Couleurs.argent, fontSize: 17)),
           ),
           for (final (code, nom) in _plateformes)
             ListTile(
@@ -154,71 +173,6 @@ class _ChoixPlateforme extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Développement photographique : fondu depuis un état sombre + flou vers la
-/// netteté. Se dégrade en fondu de 120 ms si les animations sont réduites.
-class _Revelation extends StatefulWidget {
-  const _Revelation({required this.index, required this.child});
-
-  final int index;
-  final Widget child;
-
-  @override
-  State<_Revelation> createState() => _RevelationEtat();
-}
-
-class _RevelationEtat extends State<_Revelation>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controleur;
-  late final CurvedAnimation _courbe;
-
-  @override
-  void initState() {
-    super.initState();
-    _controleur = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 480));
-    _courbe = CurvedAnimation(parent: _controleur, curve: Curves.easeOutCubic);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (MediaQuery.of(context).disableAnimations) {
-        _controleur.duration = const Duration(milliseconds: 120);
-        _controleur.forward();
-        return;
-      }
-      Future<void>.delayed(Duration(milliseconds: 80 * widget.index), () {
-        if (mounted) _controleur.forward();
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _courbe.dispose();
-    _controleur.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final mouvementReduit = MediaQuery.of(context).disableAnimations;
-    return AnimatedBuilder(
-      animation: _courbe,
-      builder: (_, enfant) {
-        final t = _courbe.value;
-        Widget resultat = Opacity(opacity: 0.15 + 0.85 * t, child: enfant);
-        if (!mouvementReduit && t < 1) {
-          final sigma = (1 - t) * 4;
-          resultat = ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-            child: resultat,
-          );
-        }
-        return resultat;
-      },
-      child: widget.child,
     );
   }
 }

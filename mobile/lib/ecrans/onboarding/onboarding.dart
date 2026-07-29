@@ -1,37 +1,89 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/couleurs.dart';
+import '../../theme/themes.dart';
+import '../../widgets/grain.dart';
+import '../../widgets/revelation.dart';
 import '../compte/connexion.dart';
 import '../scan/scan_en_cours.dart';
 
-/// Onboarding en 4 écrans, 60 secondes maximum (§4.1) :
-/// Promesse -> Le pacte (les trois lois) -> Enrôlement -> Premier scan offert.
+/// Onboarding (UI/UX §14.1) :
+/// Promesse → Le Pacte → Téléphone/OTP → Enrôlement → Premier scan offert.
+
+/// Promesse : fond chambre, un tirage monochrome qui achève de se développer
+/// au chargement — la Révélation comme première impression.
 class EcranPromesse extends StatelessWidget {
   const EcranPromesse({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final texte = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Spacer(),
-              Text(
-                'Des photos de toi circulent peut-être sans que tu le saches.',
-                style: Theme.of(context).textTheme.displaySmall,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'liZio te dit où, et les fait retirer.',
-                style: Theme.of(context).textTheme.bodyLarge,
+              // Le tirage d'ouverture : monochrome teinté safelight, grain
+              // marqué, un seul point de couleur faisceau (§9).
+              Center(
+                child: Revelation(
+                  child: Container(
+                    width: 200,
+                    height: 240,
+                    decoration: BoxDecoration(
+                      color: Couleurs.tirage,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: const [
+                        BoxShadow(
+                            color: Color(0x8C000000),
+                            blurRadius: 48,
+                            offset: Offset(0, 16)),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const Positioned.fill(
+                              child: Grain(opacite: 0.06, sombre: true)),
+                          Icon(Icons.portrait,
+                              size: 96,
+                              color:
+                                  Couleurs.safelightBraise.withValues(alpha: 0.5)),
+                          Positioned(
+                            right: 18,
+                            bottom: 18,
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: const BoxDecoration(
+                                color: Couleurs.faisceau,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
               const Spacer(),
+              // Titre posé bas à gauche, généreux (§5.3).
+              Text('Des photos de toi circulent peut-être.',
+                  style: texte.displaySmall),
+              const SizedBox(height: 12),
+              Text('liZio te dit où — et les fait retirer.',
+                  style: texte.bodyLarge?.copyWith(color: Couleurs.brume)),
+              const SizedBox(height: 24),
               FilledButton(
                 key: const Key('commencer'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                style:
+                    FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                 onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const EcranPacte())),
                 child: const Text('Commencer'),
@@ -44,8 +96,8 @@ class EcranPromesse extends StatelessWidget {
   }
 }
 
-/// L'écran le plus important de l'application : les trois lois en langage
-/// direct, avec un consentement explicite et horodaté.
+/// Le Pacte — l'écran le plus important : les trois lois en langage direct,
+/// consentement explicite horodaté. Ton franc, adulte, jamais infantilisant.
 class EcranPacte extends StatefulWidget {
   const EcranPacte({super.key});
 
@@ -71,39 +123,41 @@ class _EcranPacteEtat extends State<EcranPacte> {
   Widget build(BuildContext context) {
     final texte = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Le pacte'), backgroundColor: Colors.transparent),
+      appBar: AppBar(title: const Text('Le pacte')),
       body: SafeArea(
-        // Défilable : l'écran doit rester lisible sur les appareils d'entrée
-        // de gamme du marché cible (§5.5), sans débordement.
+        // Défilable : lisible sur les appareils d'entrée de gamme (§17).
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           children: [
-            for (final (titre, corps) in _lois)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(titre, style: texte.titleMedium),
-                      const SizedBox(height: 8),
-                      Text(corps, style: texte.bodySmall),
-                    ],
+            for (final (index, (titre, corps)) in _lois.indexed)
+              Revelation(
+                index: index,
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(titre, style: texte.titleMedium),
+                        const SizedBox(height: 8),
+                        Text(corps, style: texte.bodySmall),
+                      ],
+                    ),
                   ),
                 ),
               ),
             const SizedBox(height: 16),
             CheckboxListTile(
-                key: const Key('consentement'),
-                value: _consentement,
-                onChanged: (valeur) => setState(() => _consentement = valeur ?? false),
-                title: Text("J'ai lu et j'accepte ces trois règles.",
-                    style: texte.bodyMedium),
-                controlAffinity: ListTileControlAffinity.leading,
-              ),
+              key: const Key('consentement'),
+              value: _consentement,
+              onChanged: (valeur) =>
+                  setState(() => _consentement = valeur ?? false),
+              title: Text("J'ai lu et j'accepte ces trois règles.",
+                  style: texte.bodyMedium),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
             const SizedBox(height: 8),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               // Le consentement est horodaté côté serveur à la création du compte.
               onPressed: _consentement
                   ? () => Navigator.of(context).push(
@@ -118,24 +172,22 @@ class _EcranPacteEtat extends State<EcranPacte> {
   }
 }
 
-/// Enrôlement biométrique (§4.1 écran 3).
+/// Enrôlement : cadre de capture centré, safelight qui pulse autour (§14.1).
 ///
-/// TODO Lot 1 mobile : capture caméra + défis liveness (3 défis aléatoires
-/// parmi 8) via `camera` + Google ML Kit (détection de visage), extraction de
-/// l'embedding via TFLite (MobileFaceNet), chiffrement par clé Keystore /
-/// Secure Enclave (`flutter_secure_storage` + Tink), anneau de progression
-/// Rive et retour haptique par défi validé. Le squelette ci-dessous porte le
-/// parcours et l'intégration API.
+/// TODO Lot 1 mobile : capture caméra + défis liveness via ML Kit, embedding
+/// TFLite, chiffrement Keystore, guidage lumière bienveillant avec indicateur
+/// temps réel (§20.6 — jamais « échec », jamais « visage non reconnu »).
 class EcranEnrolement extends StatelessWidget {
   const EcranEnrolement({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final texte = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Enrôlement'), backgroundColor: Colors.transparent),
+      appBar: AppBar(title: const Text('Enrôlement')),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -144,21 +196,32 @@ class EcranEnrolement extends StatelessWidget {
                 height: 220,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: Couleurs.indigo, width: 4),
+                  border: Border.all(color: Couleurs.faisceau, width: 3),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Couleurs.safelight.withValues(alpha: 0.12),
+                      blurRadius: 48,
+                      spreadRadius: 8,
+                    ),
+                  ],
                 ),
-                child: const Icon(Icons.face_outlined, size: 96, color: Couleurs.brume),
+                child: const Icon(Icons.face_outlined,
+                    size: 96, color: Couleurs.brume),
               ),
               const SizedBox(height: 24),
-              Text('Tourne la tête à gauche',
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text('Tourne la tête à gauche', style: texte.titleMedium),
               const SizedBox(height: 8),
-              Text('3 défis rapides pour vérifier que c\'est bien toi.',
-                  style: Theme.of(context).textTheme.bodySmall),
+              Text('Place-toi face à une source de lumière.',
+                  style: texte.bodySmall),
+              const SizedBox(height: 8),
+              Text('3 DÉFIS RAPIDES · TOUT RESTE SUR TON TÉLÉPHONE',
+                  style: styleMicro.copyWith(color: Couleurs.brumeBasse)),
               const SizedBox(height: 32),
               FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                style:
+                    FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                 // Premier scan offert, lancé immédiatement : ne jamais demander
-                // de payer avant d'avoir montré une valeur (§4.1).
+                // de payer avant d'avoir montré une valeur (§14.1).
                 onPressed: () => Navigator.of(context).pushReplacement(
                     MaterialPageRoute(builder: (_) => const EcranScanEnCours())),
                 child: const Text('Lancer mon premier scan'),

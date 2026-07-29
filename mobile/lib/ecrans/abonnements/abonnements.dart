@@ -55,7 +55,7 @@ class EcranAbonnements extends StatelessWidget {
                           style: Theme.of(context)
                               .textTheme
                               .bodyMedium
-                              ?.copyWith(color: Couleurs.indigo),
+                              ?.copyWith(color: Couleurs.faisceau),
                         ),
                       ],
                     ),

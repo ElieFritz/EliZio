@@ -58,7 +58,7 @@ flutter run
 - Langue du domaine : le vocabulaire métier est en français (`gabarit`, `correspondance`, `dossier_preuve`, `gravite`…) — suivre le modèle de données du cahier des charges (§11).
 - Niveaux de gravité : `benin | surveiller | preoccupant | critique`. En cas de doute entre deux niveaux, toujours retenir le plus grave.
 - Mode Urgence : aucun paywall, aucune animation, aucune gamification ne doit être atteignable depuis ce parcours.
-- UI : palette, typographie et motion sont normées au §5–6 du cahier des charges. Le rouge (`--alerte #C4443C`) est réservé à la gravité critique.
+- UI : le design est normé par [docs/cahier-des-charges-ui-ux.md](docs/cahier-des-charges-ui-ux.md) (« la chambre noire », qui supersède les §5–6 du cahier des charges) : sombre d'abord, tokens à sémantique chimique (`chambre`, `bac`, `tirage`, `faisceau`, `safelight`, `fixateur`, `surexposition`), le rouge `--surexposition` réservé à la gravité critique, la Révélation comme seule animation d'effort, aucun rebond, aucune fausse progression.
 
 ## Points de vigilance
 

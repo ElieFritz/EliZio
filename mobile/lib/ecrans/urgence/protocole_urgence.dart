@@ -47,8 +47,9 @@ const protocole = [
   ),
 ];
 
-/// Protocole d'urgence (§4.4) : un écran par étape, progression linéaire,
-/// aucune navigation latérale, aucun mouvement, aucune proposition commerciale.
+/// Le Couloir d'urgence (UI/UX §13.2, §14.6) : chambre profonde, safelight
+/// éteint (overlay global), une action par écran, fondus 120 ms uniquement,
+/// aucune carte, aucun ornement, aucune proposition commerciale. AAA.
 class EcranProtocoleUrgence extends StatefulWidget {
   const EcranProtocoleUrgence({super.key});
 
@@ -87,85 +88,82 @@ class _EcranProtocoleUrgenceEtat extends State<EcranProtocoleUrgence> {
   @override
   Widget build(BuildContext context) {
     final etape = protocole[_etape];
-    final texte = Theme.of(context).textTheme;
-    return Theme(
-      data: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: Couleurs.nuit,
-        colorScheme: const ColorScheme.dark(
-          primary: Couleurs.indigoClair,
-          surface: Color(0xFF181C30),
-        ),
-      ),
-      child: Scaffold(
-        backgroundColor: Couleurs.nuit,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Progression linéaire visible, sans chiffre anxiogène.
-                LinearProgressIndicator(
-                  value: (_etape + 1) / protocole.length,
-                  backgroundColor: const Color(0xFF181C30),
-                  color: Couleurs.indigoClair,
-                  minHeight: 4,
-                ),
-                const Spacer(),
-                AnimatedSwitcher(
-                  // Fondus 120 ms uniquement — aucun mouvement (§2).
-                  duration: const Duration(milliseconds: 120),
-                  child: Column(
-                    key: ValueKey(_etape),
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(etape.titre,
-                          style: texte.displaySmall
-                              ?.copyWith(color: Couleurs.texteUrgence) ??
-                              const TextStyle(color: Couleurs.texteUrgence)),
-                      const SizedBox(height: 16),
-                      Text(etape.contenu,
-                          style: texte.bodyLarge
-                              ?.copyWith(color: Couleurs.texteUrgence) ??
-                              const TextStyle(color: Couleurs.texteUrgence)),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                // Une seule action par écran. Aucun paywall ici, jamais (§9.2).
-                FilledButton(
-                  key: const Key('action-protocole'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Couleurs.indigoClair,
-                    foregroundColor: Couleurs.nuit,
-                    minimumSize: const Size.fromHeight(56),
-                  ),
-                  onPressed: _actionEnCours ? null : _suivant,
-                  child: _actionEnCours
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Couleurs.nuit),
-                        )
-                      : Text(etape.action),
-                ),
-                const SizedBox(height: 8),
-                if (_etape == protocole.length - 1)
-                  Center(
-                    child: TextButton(
-                      key: const Key('je-vais-mieux'),
-                      onPressed: () {
-                        context.read<EtatApp>().revenirEnVeille();
-                        Navigator.of(context).pop();
-                      },
-                      child: const Text('Je vais mieux',
-                          style: TextStyle(color: Couleurs.brume)),
+    return Scaffold(
+      backgroundColor: Couleurs.chambreProfonde,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Le seul mouvement toléré : la progression réelle des 5 étapes.
+              LinearProgressIndicator(
+                value: (_etape + 1) / protocole.length,
+                backgroundColor: Couleurs.bac,
+                color: Couleurs.brume,
+                minHeight: 4,
+              ),
+              const Spacer(),
+              AnimatedSwitcher(
+                // Fondus 120 ms uniquement — aucun autre mouvement (§13.2).
+                duration: const Duration(milliseconds: 120),
+                child: Column(
+                  key: ValueKey(_etape),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      etape.titre,
+                      // Typographie plus grande, plus aérée, AAA (§13.2).
+                      style: const TextStyle(
+                        fontSize: 32,
+                        height: 1.10,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.64,
+                        color: Couleurs.argent,
+                      ),
                     ),
+                    const SizedBox(height: 16),
+                    Text(
+                      etape.contenu,
+                      style: const TextStyle(
+                          fontSize: 19, height: 1.6, color: Couleurs.argent),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              // Une seule action par écran. Aucun paywall ici, jamais.
+              FilledButton(
+                key: const Key('action-protocole'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Couleurs.argent,
+                  foregroundColor: Couleurs.chambreProfonde,
+                  minimumSize: const Size.fromHeight(56),
+                ),
+                onPressed: _actionEnCours ? null : _suivant,
+                child: _actionEnCours
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Couleurs.chambreProfonde),
+                      )
+                    : Text(etape.action),
+              ),
+              const SizedBox(height: 8),
+              if (_etape == protocole.length - 1)
+                Center(
+                  child: TextButton(
+                    key: const Key('je-vais-mieux'),
+                    onPressed: () {
+                      context.read<EtatApp>().revenirEnVeille();
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('Je vais mieux',
+                        style: TextStyle(color: Couleurs.brume)),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),

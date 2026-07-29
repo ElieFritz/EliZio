@@ -74,9 +74,10 @@ class _EcranQuetesEtat extends State<EcranQuetes> {
 
   Widget _tuile(Quete quete) {
     final (icone, couleur) = switch (quete.statut) {
-      'complete' => (Icons.check_circle, Couleurs.menthe),
-      'disponible' => (Icons.radio_button_unchecked, Couleurs.indigo),
-      _ => (Icons.lock_outline, Couleurs.brume),
+      // Fixateur : la quête accomplie est « fixée » (UI/UX §1).
+      'complete' => (Icons.check_circle, Couleurs.fixateur),
+      'disponible' => (Icons.radio_button_unchecked, Couleurs.faisceau),
+      _ => (Icons.lock_outline, Couleurs.brumeBasse),
     };
     return Card(
       child: ListTile(
@@ -86,7 +87,8 @@ class _EcranQuetesEtat extends State<EcranQuetes> {
           quete.titre,
           style: TextStyle(
             fontSize: 15,
-            color: quete.statut == 'verrouillee' ? Couleurs.brume : null,
+            color:
+                quete.statut == 'verrouillee' ? Couleurs.brumeBasse : Couleurs.argent,
           ),
         ),
         enabled: quete.statut == 'disponible',

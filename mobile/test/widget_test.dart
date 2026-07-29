@@ -33,7 +33,10 @@ class ServiceScanCritique extends ServiceLizio {
   ServiceScanCritique() : super(modeDemo: true);
 
   @override
-  Future<ResultatScan> lancerScan({void Function(String source)? surSource}) async {
+  Future<ResultatScan> lancerScan({
+    void Function(String source)? surSource,
+    void Function(int pagesCumulees)? surPortee,
+  }) async {
     surSource?.call('tineye');
     return const ResultatScan(modeActuel: 'urgence', correspondances: [
       Correspondance(
@@ -48,14 +51,15 @@ class ServiceScanCritique extends ServiceLizio {
 }
 
 void main() {
-  testWidgets('accueil : score affiché et bouton urgence permanent en bas',
+  testWidgets('accueil : cadran affiché et bouton urgence permanent en bas',
       (tester) async {
     final etat = EtatApp();
     await tester.pumpWidget(_application(etat, const EcranAccueil()));
+    await tester.pumpAndSettle(); // Révélation du cadran (finie, 720 ms)
 
     expect(find.text('45'), findsOneWidget);
-    expect(find.text('Couvert'), findsOneWidget);
-    // Le bouton d'urgence n'est jamais enterré dans un menu (§2).
+    expect(find.text('COUVERT'), findsOneWidget); // statut en micro capitales
+    // Le bouton d'urgence n'est jamais enterré dans un menu (§13.2).
     expect(find.byKey(const Key('bouton-urgence')), findsOneWidget);
     expect(find.byKey(const Key('scanner-maintenant')), findsOneWidget);
   });
@@ -70,8 +74,8 @@ void main() {
 
     expect(etat.enUrgence, isTrue);
     expect(find.text('Respire.'), findsOneWidget);
-    // Aucune trace de gamification pendant l'urgence (§2).
-    expect(find.text('Pour progresser'), findsNothing);
+    // Aucune trace de gamification pendant l'urgence (§13.2).
+    expect(find.text('POUR PROGRESSER'), findsNothing);
 
     for (final titre in [
       'On fige la preuve.',
@@ -95,6 +99,7 @@ void main() {
       (tester) async {
     final etat = EtatApp();
     await tester.pumpWidget(_application(etat, const EcranPacte()));
+    await tester.pumpAndSettle(); // Révélation des trois cartes
 
     final bouton =
         tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continuer'));
@@ -124,29 +129,36 @@ void main() {
   });
 
   testWidgets(
-      'scan : étiquettes de sources réelles puis révélation des résultats',
+      'scan : les familles de sources ne s\'allument que sur réponse réelle',
       (tester) async {
     final etat = EtatApp();
     await tester.pumpWidget(_application(etat, const EcranScanEnCours()));
     await tester.pump(); // démarrage post-frame
 
-    // Les étiquettes apparaissent au fil des réponses réelles (§4.2).
+    bool allumee(String source) => tester
+        .widget<EtiquetteFamille>(find.byKey(Key('source-$source')))
+        .allumee;
+
+    // Toutes les familles sont visibles mais éteintes tant que la source n'a
+    // pas répondu — aucune source fictive (§14.3).
     await tester.pump(const Duration(milliseconds: 750));
-    expect(find.byKey(const Key('source-tineye')), findsOneWidget);
-    expect(find.byKey(const Key('source-lens')), findsNothing);
+    expect(allumee('bing'), isTrue); // « Web ouvert » a répondu
+    expect(allumee('lens'), isFalse); // les réseaux sociaux pas encore
 
     await tester.pump(const Duration(milliseconds: 750));
     await tester.pump(const Duration(milliseconds: 750));
+    expect(allumee('lens'), isTrue);
+
     await tester.pump(const Duration(milliseconds: 400)); // navigation
-    await tester.pumpAndSettle(); // révélation (finie : 900 ms budget)
+    await tester.pumpAndSettle(); // Révélation de la planche-contact
 
-    expect(find.text('3 correspondance(s)'), findsOneWidget);
+    expect(find.textContaining('3 correspondances'), findsOneWidget);
     expect(etat.correspondances.length, 3);
     expect(etat.enUrgence, isFalse);
   });
 
   testWidgets(
-      'règle absolue : un critique annule la révélation et bascule en urgence',
+      'règle absolue : un critique annule la Révélation et bascule en urgence',
       (tester) async {
     final etat = EtatApp();
     await tester.pumpWidget(_application(etat, const EcranScanEnCours(),
@@ -157,26 +169,8 @@ void main() {
 
     expect(etat.enUrgence, isTrue);
     expect(find.text('Respire.'), findsOneWidget);
-    // Jamais de mise en scène de la découverte d'un drame (§4.2).
-    expect(find.textContaining('correspondance(s)'), findsNothing);
-  });
-
-  testWidgets('quêtes : le chemin se débloque dans l\'ordre et le score monte',
-      (tester) async {
-    final etat = EtatApp();
-    await tester.pumpWidget(_application(etat, const EcranQuetes()));
-    await tester.pumpAndSettle();
-
-    ListTile tuile(String code) =>
-        tester.widget<ListTile>(find.byKey(Key('quete-$code')));
-    expect(tuile('verrouiller_comptes').enabled, isTrue);
-    expect(tuile('activer_2fa').enabled, isFalse); // verrouillée
-
-    await tester.tap(find.byKey(const Key('quete-verrouiller_comptes')));
-    await tester.pumpAndSettle();
-
-    expect(etat.score, 70); // +25 verrouillage des comptes
-    expect(tuile('activer_2fa').enabled, isTrue); // débloquée
+    // Jamais de mise en scène de la découverte d'un drame (§2.2).
+    expect(find.textContaining('correspondances'), findsNothing);
   });
 
   testWidgets('résultats : signaler passe par le choix de plateforme',
@@ -210,6 +204,24 @@ void main() {
     expect(etat.correspondances.single.statut, 'signale');
   });
 
+  testWidgets('quêtes : le chemin se débloque dans l\'ordre et le score monte',
+      (tester) async {
+    final etat = EtatApp();
+    await tester.pumpWidget(_application(etat, const EcranQuetes()));
+    await tester.pumpAndSettle();
+
+    ListTile tuile(String code) =>
+        tester.widget<ListTile>(find.byKey(Key('quete-$code')));
+    expect(tuile('verrouiller_comptes').enabled, isTrue);
+    expect(tuile('activer_2fa').enabled, isFalse); // verrouillée
+
+    await tester.tap(find.byKey(const Key('quete-verrouiller_comptes')));
+    await tester.pumpAndSettle();
+
+    expect(etat.score, 70); // +25 verrouillage des comptes
+    expect(tuile('activer_2fa').enabled, isTrue); // débloquée
+  });
+
   testWidgets('aucune offre commerciale en Mode Urgence', (tester) async {
     final etat = EtatApp()..basculerEnUrgence();
     await tester.pumpWidget(_application(etat, const EcranAbonnements()));
@@ -232,8 +244,14 @@ void main() {
     expect(etat.enUrgence, isTrue);
   });
 
-  test('le thème urgence est un fond nuit', () {
-    expect(themeUrgence.scaffoldBackgroundColor, Couleurs.nuit);
-    expect(themeVeille.scaffoldBackgroundColor, Couleurs.argent);
+  test('la chambre noire : veille dans la chambre, urgence dans la profonde', () {
+    expect(themeVeille.scaffoldBackgroundColor, Couleurs.chambre);
+    expect(themeUrgence.scaffoldBackgroundColor, Couleurs.chambreProfonde);
+  });
+
+  test('l\'arc du cadran suit le niveau : surexposition, safelight, fixateur', () {
+    expect(Couleurs.arcScore(20), Couleurs.surexposition);
+    expect(Couleurs.arcScore(55), Couleurs.safelight);
+    expect(Couleurs.arcScore(90), Couleurs.fixateur);
   });
 }

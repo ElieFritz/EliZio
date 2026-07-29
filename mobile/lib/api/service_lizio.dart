@@ -57,13 +57,24 @@ class ServiceLizio {
   // ── Scan (le moment signature, §4.2) ───────────────────────────────────────
 
   /// Lance la vérification de titularité puis le scan. [surSource] est appelé
-  /// à chaque source qui répond : les étiquettes de l'animation reflètent des
-  /// réponses réelles, jamais une fausse progression (§4.2).
-  Future<ResultatScan> lancerScan({void Function(String source)? surSource}) async {
+  /// à chaque source qui répond, [surPortee] avec le cumul de pages réellement
+  /// inspectées : les étiquettes et le compteur de l'animation reflètent des
+  /// réponses réelles, jamais une fausse progression (règle d'or UI/UX §10.3).
+  Future<ResultatScan> lancerScan({
+    void Function(String source)? surSource,
+    void Function(int pagesCumulees)? surPortee,
+  }) async {
     if (modeDemo) {
-      for (final source in const ['tineye', 'bing', 'lens']) {
+      var cumul = 0;
+      for (final (source, pages) in const [
+        ('bing', 1_240_000),
+        ('tineye', 860_000),
+        ('lens', 410_000),
+      ]) {
         await _attendre(700);
+        cumul += pages;
         surSource?.call(source);
+        surPortee?.call(cumul);
       }
       return ResultatScan(modeActuel: 'veille', correspondances: [
         const Correspondance(

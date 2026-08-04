@@ -18,7 +18,7 @@ Le produit repose sur trois règles non négociables, testées automatiquement e
 
 | Dossier | Contenu |
 |---|---|
-| [docs/](docs/) | Cahier des charges (document de référence) et documents du Lot 0 |
+| [docs/](docs/) | Cahiers des charges (produit, [UI/UX](docs/cahier-des-charges-ui-ux.md)), [business plan](docs/business-plan.md), documents du Lot 0 |
 | [lot0/](lot0/) | Harnais de validation de faisabilité : mesure du taux de rappel des moteurs |
 | [backend/](backend/) | API FastAPI — orchestrateur de recherche, qualification, dossiers de preuve |
 | [mobile/](mobile/) | Application Flutter (Android puis iOS) |

@@ -95,6 +95,26 @@ void main() {
     expect(find.byKey(const Key('bouton-urgence')), findsOneWidget);
   });
 
+  testWidgets('onboarding : trois diapositives puis le pacte', (tester) async {
+    final etat = EtatApp();
+    await tester.pumpWidget(_application(etat, const EcranOnboarding()));
+
+    expect(find.text('Des photos de toi circulent peut-être.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('onboarding-suivant')));
+    await tester.pumpAndSettle();
+    expect(find.text('On cherche partout où c\'est public.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('onboarding-suivant')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ici, la lumière ne t\'expose pas.'), findsOneWidget);
+    expect(find.text('Commencer'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('onboarding-suivant')));
+    await tester.pumpAndSettle();
+    expect(find.text('Le pacte'), findsOneWidget);
+  });
+
   testWidgets('le pacte exige le consentement explicite avant de continuer',
       (tester) async {
     final etat = EtatApp();

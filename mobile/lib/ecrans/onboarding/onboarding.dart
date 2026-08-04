@@ -2,96 +2,184 @@ import 'package:flutter/material.dart';
 
 import '../../theme/couleurs.dart';
 import '../../theme/themes.dart';
-import '../../widgets/grain.dart';
 import '../../widgets/revelation.dart';
 import '../compte/connexion.dart';
 import '../scan/scan_en_cours.dart';
+import 'toiles.dart';
 
-/// Onboarding (UI/UX §14.1) :
-/// Promesse → Le Pacte → Téléphone/OTP → Enrôlement → Premier scan offert.
+/// Onboarding en trois diapositives plein écran (UI/UX §14.1), chacune posée
+/// sur une toile de chambre noire peinte en code — pas de photo stock (§9).
+/// Puis : Le Pacte → Téléphone/OTP → Enrôlement → Premier scan offert.
 
-/// Promesse : fond chambre, un tirage monochrome qui achève de se développer
-/// au chargement — la Révélation comme première impression.
-class EcranPromesse extends StatelessWidget {
-  const EcranPromesse({super.key});
+class _Diapo {
+  const _Diapo(this.toile, this.etiquette, this.titre, this.corps);
+  final CustomPainter toile;
+  final String etiquette;
+  final String titre;
+  final String corps;
+}
+
+final _diapos = [
+  _Diapo(
+    ToileFaisceau(),
+    'LA CHAMBRE NOIRE',
+    'Des photos de toi circulent peut-être.',
+    'Sans que tu le saches — une republication, un faux profil, '
+        'un détournement. liZio te dit où.',
+  ),
+  _Diapo(
+    ToileRecherche(),
+    'LA RECHERCHE',
+    'On cherche partout où c\'est public.',
+    'Web ouvert, réseaux sociaux publics, index d\'images inversées. '
+        'Jamais dans les comptes privés — et on te le dit.',
+  ),
+  _Diapo(
+    ToileSafelight(),
+    'LE SAFELIGHT',
+    'Ici, la lumière ne t\'expose pas.',
+    'Ta recherche part de ton visage, vérifié en direct, qui ne quitte '
+        'jamais ton téléphone. On ne garde aucune photo.',
+  ),
+];
+
+class EcranOnboarding extends StatefulWidget {
+  const EcranOnboarding({super.key});
+
+  @override
+  State<EcranOnboarding> createState() => _EcranOnboardingEtat();
+}
+
+class _EcranOnboardingEtat extends State<EcranOnboarding> {
+  final _controleur = PageController();
+  int _page = 0;
+
+  void _suivant() {
+    if (_page < _diapos.length - 1) {
+      _controleur.animateToPage(
+        _page + 1,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeInOutCubic,
+      );
+    } else {
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const EcranPacte()));
+    }
+  }
+
+  @override
+  void dispose() {
+    _controleur.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final derniere = _page == _diapos.length - 1;
+    return Scaffold(
+      body: Stack(
+        children: [
+          PageView(
+            controller: _controleur,
+            onPageChanged: (page) => setState(() => _page = page),
+            children: [for (final diapo in _diapos) _Diapositive(diapo: diapo)],
+          ),
+          // Commandes ancrées au pouce, au-dessus de toutes les diapositives.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < _diapos.length; i++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: i == _page ? 18 : 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: i == _page
+                                  ? Couleurs.safelight
+                                  : Couleurs.brumeBasse,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      key: const Key('onboarding-suivant'),
+                      style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(54)),
+                      onPressed: _suivant,
+                      child: Text(derniere ? 'Commencer' : 'Continuer'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Diapositive extends StatelessWidget {
+  const _Diapositive({required this.diapo});
+
+  final _Diapo diapo;
 
   @override
   Widget build(BuildContext context) {
     final texte = Theme.of(context).textTheme;
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Spacer(),
-              // Le tirage d'ouverture : monochrome teinté safelight, grain
-              // marqué, un seul point de couleur faisceau (§9).
-              Center(
-                child: Revelation(
-                  child: Container(
-                    width: 200,
-                    height: 240,
-                    decoration: BoxDecoration(
-                      color: Couleurs.tirage,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: const [
-                        BoxShadow(
-                            color: Color(0x8C000000),
-                            blurRadius: 48,
-                            offset: Offset(0, 16)),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          const Positioned.fill(
-                              child: Grain(opacite: 0.06, sombre: true)),
-                          Icon(Icons.portrait,
-                              size: 96,
-                              color:
-                                  Couleurs.safelightBraise.withValues(alpha: 0.5)),
-                          Positioned(
-                            right: 18,
-                            bottom: 18,
-                            child: Container(
-                              width: 10,
-                              height: 10,
-                              decoration: const BoxDecoration(
-                                color: Couleurs.faisceau,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              // Titre posé bas à gauche, généreux (§5.3).
-              Text('Des photos de toi circulent peut-être.',
-                  style: texte.displaySmall),
-              const SizedBox(height: 12),
-              Text('liZio te dit où — et les fait retirer.',
-                  style: texte.bodyLarge?.copyWith(color: Couleurs.brume)),
-              const SizedBox(height: 24),
-              FilledButton(
-                key: const Key('commencer'),
-                style:
-                    FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-                onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const EcranPacte())),
-                child: const Text('Commencer'),
-              ),
-            ],
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // La toile, rasterisée une fois : statique, légère (§20.1).
+        RepaintBoundary(child: CustomPaint(painter: diapo.toile)),
+        // Scrim de lisibilité : la pièce s'assombrit vers le texte (AA, §17).
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0.0, 0.45, 1.0],
+              colors: [
+                Color(0x33070912),
+                Color(0x00070912),
+                Color(0xE6070912),
+              ],
+            ),
           ),
         ),
-      ),
+        // Titre posé bas à gauche, généreux (§5.3).
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 132),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text(diapo.etiquette,
+                    style: styleMicro.copyWith(color: Couleurs.safelight)),
+                const SizedBox(height: 8),
+                Text(diapo.titre, style: texte.displaySmall),
+                const SizedBox(height: 12),
+                Text(diapo.corps,
+                    style: texte.bodyLarge?.copyWith(color: Couleurs.brume)),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

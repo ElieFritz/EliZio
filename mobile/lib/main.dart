@@ -54,7 +54,7 @@ class ApplicationLizio extends StatelessWidget {
               ),
             ],
           ),
-          home: const EcranPromesse(),
+          home: const EcranOnboarding(),
         ),
       ),
     );

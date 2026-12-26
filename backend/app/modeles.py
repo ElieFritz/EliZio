@@ -101,6 +101,7 @@ class Scan(Base):
         ForeignKey("sessions_verification.id")
     )
     type: Mapped[str] = mapped_column(String, default="manuel")  # manuel | veille
+    # en_cours | termine | partiel (une source en panne) | echec (toutes en panne)
     statut: Mapped[str] = mapped_column(String, default="termine")
     sources_interrogees: Mapped[list] = mapped_column(JSON, default=list)
     demarre_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)

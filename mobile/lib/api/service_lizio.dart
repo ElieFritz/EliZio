@@ -4,10 +4,17 @@ import '../etat/etat_app.dart';
 import 'client_api.dart';
 
 class ResultatScan {
-  const ResultatScan({required this.correspondances, required this.modeActuel});
+  const ResultatScan({
+    required this.correspondances,
+    required this.modeActuel,
+    this.statut = 'termine',
+  });
 
   final List<Correspondance> correspondances;
   final String modeActuel;
+
+  /// termine | partiel (une source en panne) | echec (aucune n'a répondu).
+  final String statut;
 
   /// Règle absolue (§4.2) : un critique annule la révélation et bascule en urgence.
   bool get critique =>
@@ -116,6 +123,7 @@ class ServiceLizio {
     }
     return ResultatScan(
       modeActuel: corps['mode_actuel'] as String,
+      statut: corps['scan']['statut'] as String,
       correspondances: [
         for (final c in corps['correspondances'] as List<dynamic>)
           Correspondance.depuisJson(c as Map<String, dynamic>),

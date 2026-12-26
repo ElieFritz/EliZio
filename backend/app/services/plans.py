@@ -80,6 +80,8 @@ def verifier_quota_scan(db: Session, utilisateur: Utilisateur) -> None:
         select(func.count()).select_from(Scan).where(
             Scan.utilisateur_id == utilisateur.id,
             Scan.type == "manuel",
+            # Aucune source n'a répondu : l'utilisateur n'a rien reçu, rien n'est décompté.
+            Scan.statut != "echec",
             Scan.demarre_le >= depuis,
         )
     )

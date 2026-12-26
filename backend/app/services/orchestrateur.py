@@ -11,7 +11,7 @@ Elle reste en mémoire le temps de l'appel et n'est jamais persistée.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, parse_qsl, urlencode, urlsplit
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,17 +22,35 @@ from app.moteurs import MoteurRechercheInverse, ResultatBrut, construire_moteurs
 from app.services import alertes, score, urgence
 from app.services.qualification import EntreeQualification, construire_agent
 
+# Paramètres de suivi : ils ne changent jamais la page désignée.
+PARAMETRES_SUIVI = {"fbclid", "gclid", "igsh", "igshid"}
+
+
+def _decouper(url: str) -> SplitResult:
+    brut = url.strip()
+    return urlsplit(brut if "://" in brut else "https://" + brut)
+
+
+def _est_parametre_de_suivi(nom: str) -> bool:
+    return nom.lower() in PARAMETRES_SUIVI or nom.lower().startswith("utm_")
+
 
 def normaliser_url(url: str) -> str:
-    brut = url.strip()
-    if "://" not in brut:
-        brut = "https://" + brut
-    morceaux = urlsplit(brut.lower())
-    return f"{morceaux.netloc.removeprefix('www.')}{morceaux.path.rstrip('/')}"
+    """Clé de dédoublonnage. Seul le domaine est insensible à la casse : le chemin et
+    les paramètres identifient le contenu (`photo.php?fbid=1`, `/p/AbC`). Dans le
+    doute, garder deux entrées plutôt que de perdre un résultat."""
+    morceaux = _decouper(url)
+    parametres_utiles = sorted(
+        (nom, valeur)
+        for nom, valeur in parse_qsl(morceaux.query, keep_blank_values=True)
+        if not _est_parametre_de_suivi(nom)
+    )
+    requete = f"?{urlencode(parametres_utiles)}" if parametres_utiles else ""
+    return f"{domaine_de(url)}{morceaux.path.rstrip('/')}{requete}"
 
 
 def domaine_de(url: str) -> str:
-    return normaliser_url(url).split("/", 1)[0]
+    return _decouper(url).netloc.lower().removeprefix("www.")
 
 
 def executer_scan(
@@ -60,12 +78,14 @@ def executer_scan(
 
     bruts: list[ResultatBrut] = []
     sources: list[str] = []
+    pannes = 0
     for moteur in moteurs:
         try:
             bruts.extend(moteur.rechercher(image))
             sources.append(moteur.nom)
         except Exception:  # noqa: BLE001 — un moteur en panne n'arrête pas le scan
             sources.append(f"{moteur.nom}:echec")
+            pannes += 1
 
     # Dédoublonnage : URL normalisée d'abord, puis un seul résultat par domaine
     # pour les entrées sans chemin distinctif.
@@ -115,7 +135,13 @@ def executer_scan(
         if gravite_max is None or _rang(sortie.gravite) > _rang(gravite_max):
             gravite_max = sortie.gravite
 
-    scan.statut = "termine"
+    # « Rien trouvé » et « rien pu chercher » ne doivent jamais se confondre.
+    if pannes == len(moteurs):
+        scan.statut = "echec"
+    elif pannes:
+        scan.statut = "partiel"
+    else:
+        scan.statut = "termine"
     scan.sources_interrogees = sources
     scan.termine_le = datetime.now(UTC)
     db.flush()

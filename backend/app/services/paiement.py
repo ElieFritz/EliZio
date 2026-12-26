@@ -7,6 +7,8 @@ l'accès pendant 72 h de grâce.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
 
@@ -66,6 +68,16 @@ def souscrire(db: Session, utilisateur: Utilisateur, plan: str, moyen: str) -> A
     return abonnement
 
 
+def signature_valide(corps: bytes, signature: str) -> bool:
+    """HMAC-SHA256 hexadécimal du corps brut. Format à aligner sur la documentation
+    de l'agrégateur au moment de contractualiser. Sans secret, tout est refusé."""
+    secret = parametres.secret_webhook_paiement
+    if not secret:
+        return False
+    attendue = hmac.new(secret.encode(), corps, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(attendue.encode(), signature.encode())
+
+
 def traiter_webhook(db: Session, reference: str, statut: str) -> Abonnement:
     abonnement = db.scalar(
         select(Abonnement).where(Abonnement.reference_paiement == reference)
@@ -75,6 +87,9 @@ def traiter_webhook(db: Session, reference: str, statut: str) -> Abonnement:
     utilisateur = db.get(Utilisateur, abonnement.utilisateur_id)
 
     transactions = list(abonnement.transactions or [])
+    if any(t["reference"] == reference and t["statut"] == "succes" for t in transactions):
+        # Référence déjà encaissée : une notification rejouée ne prolonge rien.
+        return abonnement
     transactions.append({"reference": reference, "statut": statut})
     abonnement.transactions = transactions
 
@@ -93,25 +108,49 @@ def traiter_webhook(db: Session, reference: str, statut: str) -> Abonnement:
     return abonnement
 
 
+def _fin_acces(abonnement: Abonnement) -> datetime | None:
+    fin = abonnement.grace_jusqua or abonnement.periode_fin
+    return fin.replace(tzinfo=UTC) if fin is not None and fin.tzinfo is None else fin
+
+
+def _plan_encore_paye(db: Session, utilisateur: Utilisateur, maintenant: datetime) -> str:
+    """Plan du dernier abonnement payé encore en cours, sinon « gratuit »."""
+    en_cours = [
+        (fin, abonnement.plan)
+        for abonnement in db.scalars(
+            select(Abonnement).where(
+                Abonnement.utilisateur_id == utilisateur.id, Abonnement.statut == "actif"
+            )
+        )
+        if (fin := _fin_acces(abonnement)) is not None and fin >= maintenant
+    ]
+    return max(en_cours)[1] if en_cours else "gratuit"
+
+
 def appliquer_expirations(db: Session) -> int:
-    """Worker : rétrograde au plan gratuit les abonnements expirés hors grâce."""
+    """Worker : rétrograde au plan gratuit les abonnements expirés hors grâce,
+    sauf si un autre abonnement payé (renouvellement) est encore en cours."""
     maintenant = datetime.now(UTC)
     retrogrades = 0
     abonnements = db.scalars(
         select(Abonnement).where(Abonnement.statut.in_(["actif", "echec"]))
     ).all()
     for abonnement in abonnements:
-        fin = abonnement.grace_jusqua or abonnement.periode_fin
+        fin = _fin_acces(abonnement)
         if fin is None:
             continue
-        if fin.tzinfo is None:
-            fin = fin.replace(tzinfo=UTC)
         if fin < maintenant:
             abonnement.statut = "resilie"
             utilisateur = db.get(Utilisateur, abonnement.utilisateur_id)
             if utilisateur is not None and utilisateur.plan == abonnement.plan:
-                utilisateur.plan = "gratuit"
-                utilisateur.frequence_veille = None
-            retrogrades += 1
+                utilisateur.plan = _plan_encore_paye(db, utilisateur, maintenant)
+                frequences = PLANS[utilisateur.plan]["frequences_veille"]
+                if utilisateur.frequence_veille not in frequences:
+                    # Garder une veille si le plan restant en inclut une.
+                    utilisateur.frequence_veille = (
+                        frequences[0] if utilisateur.frequence_veille and frequences else None
+                    )
+                if utilisateur.plan != abonnement.plan:
+                    retrogrades += 1
     db.flush()
     return retrogrades

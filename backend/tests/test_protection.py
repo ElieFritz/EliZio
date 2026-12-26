@@ -6,7 +6,7 @@ from app import db as db_module
 from app.moteurs import MoteurSimule, ResultatBrut
 from app.services.retrait import relancer_dues
 from app.services.veille import VeilleNomSimulee, executer_veilles_dues
-from tests.conftest import compte_pret_au_scan, creer_compte, lancer_scan
+from tests.conftest import compte_pret_au_scan, creer_compte, lancer_scan, notifier_paiement
 
 
 def test_score_et_actions_recommandees(client):
@@ -141,10 +141,7 @@ def test_veille_par_nom_et_alertes(client):
         "/abonnements", json={"plan": "protection", "moyen_paiement": "carte"},
         headers=entetes,
     )
-    client.post(
-        "/paiements/webhook",
-        json={"reference": reponse.json()["reference_paiement"], "statut": "succes"},
-    )
+    notifier_paiement(client, reponse.json()["reference_paiement"])
     client.put("/veille", json={"frequence": "quotidienne"}, headers=entetes)
     client.post(
         "/veille/identites", json={"valeur": "mon-pseudo", "type": "pseudonyme"},

@@ -50,7 +50,59 @@ class ServiceScanCritique extends ServiceLizio {
   }
 }
 
+/// Service de test : un scan vide au statut choisi (panne de sources).
+class ServiceScanVide extends ServiceLizio {
+  ServiceScanVide(this.statut) : super(modeDemo: true);
+
+  final String statut;
+
+  @override
+  Future<ResultatScan> lancerScan({
+    void Function(String source)? surSource,
+    void Function(int pagesCumulees)? surPortee,
+  }) async =>
+      ResultatScan(
+          modeActuel: 'veille', correspondances: const [], statut: statut);
+}
+
 void main() {
+  for (final (statut, message) in const [
+    ('echec', 'La recherche n\'a pas abouti.'),
+    ('partiel', 'Recherche incomplète.'),
+  ]) {
+    testWidgets('scan $statut : une panne n\'est jamais une bonne nouvelle',
+        (tester) async {
+      final etat = EtatApp();
+      await tester.pumpWidget(_application(etat, const EcranScanEnCours(),
+          service: ServiceScanVide(statut)));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text(message), findsOneWidget);
+      expect(find.text('Rien ne circule.'), findsNothing);
+    });
+  }
+
+  testWidgets('scan en échec : les correspondances connues sont conservées',
+      (tester) async {
+    final etat = EtatApp();
+    etat.recevoirResultats(const [
+      Correspondance(
+        id: 'p1',
+        urlSource: 'https://pinterest.com/x',
+        domaine: 'pinterest.com',
+        gravite: 'preoccupant',
+        justification: '',
+      ),
+    ]);
+    await tester.pumpWidget(_application(etat, const EcranScanEnCours(),
+        service: ServiceScanVide('echec')));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(etat.correspondances, hasLength(1));
+  });
+
   testWidgets('accueil : cadran affiché et bouton urgence permanent en bas',
       (tester) async {
     final etat = EtatApp();

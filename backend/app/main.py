@@ -19,6 +19,7 @@ from app.routeurs import biometrie, comptes, dossiers, paiements, protection, sc
 
 @asynccontextmanager
 async def cycle_de_vie(app: FastAPI):
+    parametres.verifier_secrets()
     initialiser(parametres.base_de_donnees_url)
     yield
 

@@ -6,14 +6,14 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app import modeles
 from app.db import obtenir_session
 from app.modeles import Utilisateur
-from app.securite import emettre_jeton_session, utilisateur_courant
-from app.services import otp
+from app.securite import emettre_jeton_session, utilisateur_authentifie, utilisateur_courant
+from app.services import dossier, otp
 from app.services.plans import plan_effectif
 
 routeur = APIRouter(prefix="/comptes", tags=["comptes"])
@@ -98,10 +98,14 @@ def mettre_a_jour(
 
 @routeur.delete("/moi", status_code=204)
 def effacer_compte(
-    utilisateur: Utilisateur = Depends(utilisateur_courant),
+    utilisateur: Utilisateur = Depends(utilisateur_authentifie),
     db: Session = Depends(obtenir_session),
 ) -> None:
-    """Droit à l'effacement (§12.1) : purge complète et immédiate."""
+    """Droit à l'effacement (§12.1) : purge complète et immédiate,
+    ouverte aussi aux comptes suspendus."""
+    # Fichiers d'abord : si une suppression échoue, l'erreur annule la purge en
+    # base et la demande reste rejouable, au lieu de laisser un fichier orphelin.
+    dossier.supprimer_fichiers(db, utilisateur)
     # Ordre : enfants avant parents (contraintes de clés étrangères).
     tables_filles = [
         (modeles.DemandeRetrait, modeles.DemandeRetrait.utilisateur_id),
@@ -124,5 +128,14 @@ def effacer_compte(
             (modeles.Parrainage.parrain_id == utilisateur.id)
             | (modeles.Parrainage.filleul_id == utilisateur.id)
         )
+    )
+    db.execute(
+        delete(modeles.CodeOTP).where(modeles.CodeOTP.telephone == utilisateur.telephone)
+    )
+    # Les membres de la famille gardent leur compte, sans lien vers le compte effacé.
+    db.execute(
+        update(Utilisateur)
+        .where(Utilisateur.famille_proprietaire_id == utilisateur.id)
+        .values(famille_proprietaire_id=None)
     )
     db.execute(delete(Utilisateur).where(Utilisateur.id == utilisateur.id))

@@ -13,7 +13,10 @@ import '../accueil.dart';
 /// en Révélation échelonnée, comme des tirages qui sèchent sur un fil.
 /// En haut, un résumé sobre. Aucune dramatisation.
 class EcranResultats extends StatelessWidget {
-  const EcranResultats({super.key});
+  const EcranResultats({super.key, this.statutScan = 'termine'});
+
+  /// Une panne de source n'est jamais présentée comme une bonne nouvelle.
+  final String statutScan;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +28,10 @@ class EcranResultats extends StatelessWidget {
         title: const Text('Planche-contact'),
         automaticallyImplyLeading: false,
       ),
-      body: correspondances.isEmpty
+      body: statutScan == 'echec' ||
+              (statutScan == 'partiel' && correspondances.isEmpty)
+          ? _RechercheIncomplete(echec: statutScan == 'echec')
+          : correspondances.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(20),
@@ -53,6 +59,9 @@ class EcranResultats extends StatelessWidget {
               children: [
                 Text(_resume(correspondances),
                     style: texte.titleSmall?.copyWith(color: Couleurs.brume)),
+                if (statutScan == 'partiel')
+                  Text('Une source n\'a pas répondu : la liste peut être incomplète.',
+                      style: texte.bodySmall),
                 const SizedBox(height: 8),
                 for (final (index, correspondance) in correspondances.indexed)
                   Revelation(
@@ -132,6 +141,44 @@ class EcranResultats extends StatelessWidget {
           ? 'Correspondance placée sous surveillance.'
           : 'Correspondance ignorée.'),
     ));
+  }
+}
+
+class _RechercheIncomplete extends StatelessWidget {
+  const _RechercheIncomplete({required this.echec});
+
+  final bool echec;
+
+  @override
+  Widget build(BuildContext context) {
+    final texte = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.cloud_off_outlined,
+                size: 64, color: Couleurs.brume),
+            const SizedBox(height: 16),
+            Text(
+              echec ? 'La recherche n\'a pas abouti.' : 'Recherche incomplète.',
+              style: texte.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              echec
+                  ? 'Aucune source n\'a répondu. Ce scan n\'est pas décompté : '
+                      'tu peux réessayer plus tard.'
+                  : 'Rien trouvé dans les sources qui ont répondu, mais une '
+                      'source était indisponible.',
+              textAlign: TextAlign.center,
+              style: texte.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

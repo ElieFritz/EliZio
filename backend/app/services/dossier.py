@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -45,6 +46,18 @@ SECTION = """<section>
 <!-- TODO V1 : capture de page horodatée via navigateur headless (Playwright). -->
 </section>
 """
+
+
+def supprimer_fichiers(db: Session, utilisateur: Utilisateur) -> None:
+    """Droit à l'effacement : retire du disque les dossiers de l'utilisateur."""
+    chemins = db.scalars(
+        select(DossierPreuve.chemin_document).where(
+            DossierPreuve.utilisateur_id == utilisateur.id
+        )
+    ).all()
+    for chemin in chemins:
+        if chemin:
+            Path(chemin).unlink(missing_ok=True)
 
 
 def generer_dossier(

@@ -69,9 +69,13 @@ class _EcranScanEnCoursEtat extends State<EcranScanEnCours>
     );
     if (!mounted) return;
 
+    // Aucune source n'a répondu : on garde les correspondances déjà connues.
+    if (resultat.statut != 'echec') {
+      etat.recevoirResultats(resultat.correspondances); // urgence si critique
+    }
+
     if (resultat.critique) {
       // On ne met jamais en scène la découverte d'un drame : fondu simple.
-      etat.recevoirResultats(resultat.correspondances); // bascule en urgence
       Navigator.of(context).pushReplacement(PageRouteBuilder(
         pageBuilder: (_, _, _) => const EcranProtocoleUrgence(),
         transitionsBuilder: (_, animation, _, enfant) =>
@@ -81,9 +85,8 @@ class _EcranScanEnCoursEtat extends State<EcranScanEnCours>
       return;
     }
 
-    etat.recevoirResultats(resultat.correspondances);
-    Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const EcranResultats()));
+    Navigator.of(context).pushReplacement(MaterialPageRoute(
+        builder: (_) => EcranResultats(statutScan: resultat.statut)));
   }
 
   void _sourceRepond(String source) {

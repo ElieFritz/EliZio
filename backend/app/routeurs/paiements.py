@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -56,11 +56,17 @@ def souscrire(
     }
 
 
-@routeur.post("/paiements/webhook")
+async def verifier_signature_webhook(
+    request: Request, x_signature: str = Header("", alias="X-Signature")
+) -> None:
+    if not paiement.signature_valide(await request.body(), x_signature):
+        raise HTTPException(401, "Signature de l'agrégateur invalide")
+
+
+@routeur.post("/paiements/webhook", dependencies=[Depends(verifier_signature_webhook)])
 def webhook_paiement(
     notification: NotificationPaiement, db: Session = Depends(obtenir_session)
 ) -> dict:
-    # TODO production : vérifier la signature HMAC de l'agrégateur avant traitement.
     abonnement = paiement.traiter_webhook(db, notification.reference, notification.statut)
     return {"id": abonnement.id, "statut": abonnement.statut}
 

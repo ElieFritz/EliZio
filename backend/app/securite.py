@@ -34,9 +34,11 @@ def emettre_jeton_session(utilisateur_id: str) -> str:
     return jwt.encode(charge, parametres.secret_jetons, algorithm="HS256")
 
 
-def utilisateur_courant(
+def utilisateur_authentifie(
     request: Request, db: Session = Depends(obtenir_session)
 ) -> Utilisateur:
+    """Session valide, compte suspendu compris. Réservé à l'effacement et au Mode
+    Urgence ; partout ailleurs, utiliser `utilisateur_courant`."""
     entete = request.headers.get("Authorization", "")
     if not entete.startswith("Bearer "):
         raise HTTPException(401, "Jeton de session manquant")
@@ -50,6 +52,12 @@ def utilisateur_courant(
     utilisateur = db.get(Utilisateur, charge["sub"])
     if utilisateur is None:
         raise HTTPException(401, "Compte introuvable")
+    return utilisateur
+
+
+def utilisateur_courant(
+    utilisateur: Utilisateur = Depends(utilisateur_authentifie),
+) -> Utilisateur:
     if utilisateur.statut == "suspendu":
         raise HTTPException(403, "Compte suspendu — contacter le support")
     return utilisateur

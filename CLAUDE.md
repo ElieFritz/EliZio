@@ -25,6 +25,8 @@ Traduction technique de la Loi 1 : `POST /scans` est la **seule** route de toute
 
 SMS, push, paiement (CinetPay), qualification (heuristique par défaut, `LIZIO_FOURNISSEUR_QUALIFICATION=anthropic` pour l'agent LLM — modèle `claude-opus-4-8`, sorties structurées via `messages.parse`), moteurs de recherche (`LIZIO_MOTEURS_RECHERCHE=tineye,bing`). Le Mode Urgence lève TOUS les quotas (`services/plans.py`) : ne jamais introduire d'écran de paiement atteignable depuis ce parcours.
 
+Secrets : hors `LIZIO_ENVIRONNEMENT=dev`, l'API refuse de démarrer sans `LIZIO_SECRET_JETONS` propre (≥ 32 caractères). Le webhook de paiement exige `LIZIO_SECRET_WEBHOOK_PAIEMENT` et l'en-tête `X-Signature` (HMAC-SHA256 hexadécimal du corps brut) ; sans secret, il refuse tout.
+
 ## Commandes
 
 Lot 0 (depuis `lot0/`) :
@@ -41,7 +43,7 @@ Backend (depuis `backend/`) :
 pip install -e .[dev]      # installation
 pytest                     # tests (inclut les tests d'intégrité des trois lois)
 ruff check app tests       # lint
-uvicorn app.main:app --reload   # serveur de dev
+LIZIO_ENVIRONNEMENT=dev uvicorn app.main:app --reload   # serveur de dev
 ```
 
 Mobile (depuis `mobile/`) :

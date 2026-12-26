@@ -30,7 +30,7 @@ Le produit repose sur trois règles non négociables, testées automatiquement e
 ```sh
 cd backend
 pip install -e .[dev]
-uvicorn app.main:app --reload
+LIZIO_ENVIRONNEMENT=dev uvicorn app.main:app --reload
 pytest
 ```
 

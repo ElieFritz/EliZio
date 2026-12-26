@@ -3,7 +3,7 @@ et le volume, jamais sur la visibilité des résultats — et le Mode Urgence l�
 tous les quotas, sans condition."""
 
 from app.moteurs import MoteurSimule, ResultatBrut
-from tests.conftest import compte_pret_au_scan, creer_compte, lancer_scan
+from tests.conftest import compte_pret_au_scan, creer_compte, lancer_scan, notifier_paiement
 
 
 def _souscrire(client, entetes, plan):
@@ -12,9 +12,7 @@ def _souscrire(client, entetes, plan):
     )
     assert reponse.status_code == 201
     reference = reponse.json()["reference_paiement"]
-    reponse = client.post(
-        "/paiements/webhook", json={"reference": reference, "statut": "succes"}
-    )
+    reponse = notifier_paiement(client, reference)
     assert reponse.json()["statut"] == "actif"
     return reference
 
@@ -81,9 +79,7 @@ def test_echec_paiement_ouvre_une_grace_de_72h(client):
         headers=entetes,
     )
     reference = reponse.json()["reference_paiement"]
-    reponse = client.post(
-        "/paiements/webhook", json={"reference": reference, "statut": "echec"}
-    )
+    reponse = notifier_paiement(client, reference, "echec")
     assert reponse.json()["statut"] == "echec"  # grâce active, relance à venir
 
 

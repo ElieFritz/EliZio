@@ -1,7 +1,12 @@
 import base64
+import hashlib
+import hmac
+import json
 import os
 
 os.environ["LIZIO_BASE_DE_DONNEES_URL"] = "sqlite://"  # avant l'import de app.config
+os.environ["LIZIO_SECRET_JETONS"] = "secret-de-test-" + "0" * 32
+os.environ["LIZIO_SECRET_WEBHOOK_PAIEMENT"] = "secret-webhook-de-test"
 
 import pytest
 from fastapi.testclient import TestClient
@@ -33,6 +38,17 @@ def creer_compte(client, telephone="+237600000001") -> dict:
     )
     assert reponse.status_code == 200
     return {"Authorization": f"Bearer {reponse.json()['jeton']}"}
+
+
+def notifier_paiement(client, reference, statut="succes"):
+    """Webhook signé, comme l'agrégateur."""
+    corps = json.dumps({"reference": reference, "statut": statut}).encode()
+    signature = hmac.new(b"secret-webhook-de-test", corps, hashlib.sha256).hexdigest()
+    return client.post(
+        "/paiements/webhook",
+        content=corps,
+        headers={"Content-Type": "application/json", "X-Signature": signature},
+    )
 
 
 def enroler(client, entetes) -> None:

@@ -51,7 +51,7 @@ def _composante_couverture(db: Session, utilisateur: Utilisateur) -> float:
         return 8.0
     dernier_scan = db.scalar(
         select(Scan)
-        .where(Scan.utilisateur_id == utilisateur.id)
+        .where(Scan.utilisateur_id == utilisateur.id, Scan.statut != "echec")
         .order_by(Scan.demarre_le.desc())
     )
     if dernier_scan is not None:
